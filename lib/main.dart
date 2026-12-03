@@ -13,7 +13,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Stateless UI Showcase',
-      debugShowCheckedModeBanner: false,
+      debugShowCheckedModeBanner: true,
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
@@ -37,7 +37,7 @@ class StatelessShowcasePage extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Stateless Design Patterns'),
         centerTitle: false,
-        elevation: 0,
+        elevation: 30,
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF0F172A), // Slate-900
         actions: [
@@ -49,27 +49,27 @@ class StatelessShowcasePage extends StatelessWidget {
         ],
       ),
       // SingleChildScrollView + Padding = container with overflow-y-auto p-4
-      body: const SingleChildScrollView(
-        padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Section 1: Concept Banner (CSS Relative + Absolute -> Stack + Positioned)
-            ConceptBannerCard(
+            const ConceptBannerCard(
               title: 'Welcome to Stateless Architecture',
               description:
                   'StatelessWidgets are immutable blueprints. They render purely based on constructor arguments and inherited BuildContext.',
             ),
 
-            SizedBox(height: 28), // CSS: my-7 / gap-7
+            const SizedBox(height: 28), // CSS: my-7 / gap-7
 
             // Section 2: Metric Cards (CSS Flex Row + Expanded / flex-1)
-            SectionHeader(
+            const SectionHeader(
               title: '1. Layout & Flex (Row + Expanded)',
               subtitle: 'Equivalent to: flex flex-row gap-3',
             ),
-            SizedBox(height: 12),
-            Row(
+            const SizedBox(height: 12),
+            const Row(
               children: [
                 Expanded(
                   child: MetricStatCard(
@@ -93,15 +93,15 @@ class StatelessShowcasePage extends StatelessWidget {
               ],
             ),
 
-            SizedBox(height: 28),
+            const SizedBox(height: 28),
 
             // Section 3: Atomic Badges (CSS flex flex-wrap gap-2)
-            SectionHeader(
+            const SectionHeader(
               title: '2. Atomic Badges (shadcn / Tailwind)',
               subtitle: 'Container + BoxDecoration + Text',
             ),
-            SizedBox(height: 12),
-            Wrap(
+            const SizedBox(height: 12),
+            const Wrap(
               spacing: 8.0, // CSS: gap-x-2
               runSpacing: 8.0, // CSS: gap-y-2
               children: [
@@ -113,15 +113,15 @@ class StatelessShowcasePage extends StatelessWidget {
               ],
             ),
 
-            SizedBox(height: 28),
+            const SizedBox(height: 28),
 
             // Section 4: Slots & Inversion of Control (Component with slots)
-            SectionHeader(
+            const SectionHeader(
               title: '3. Slots & Composition Pattern',
               subtitle: 'Passing leading, trailing, and children widgets as slots',
             ),
-            SizedBox(height: 12),
-            UserProfileCard(
+            const SizedBox(height: 12),
+            const UserProfileCard(
               name: 'Sarah Connor',
               handle: '@sconnor',
               role: 'Lead Architect',
@@ -131,8 +131,8 @@ class StatelessShowcasePage extends StatelessWidget {
                 variant: BadgeVariant.success,
               ),
             ),
-            SizedBox(height: 12),
-            UserProfileCard(
+            const SizedBox(height: 12),
+            const UserProfileCard(
               name: 'Alex Rivera',
               handle: '@arivera',
               role: 'UI/UX Designer',
@@ -143,35 +143,49 @@ class StatelessShowcasePage extends StatelessWidget {
               ),
             ),
 
-            SizedBox(height: 28),
+            const SizedBox(height: 28),
 
             // Section 5: Reusable Action Buttons
-            SectionHeader(
+            const SectionHeader(
               title: '4. Atomic Buttons with Material Ripple',
               subtitle: 'Material + InkWell (Handles tap ripple without state)',
             ),
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
                   child: AppButton(
                     label: 'Primary Action',
                     icon: Icons.check_circle_outline,
-                    onTap: null, // null simulates disabled or pure callback
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Primary button tapped!'),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
                   ),
                 ),
-                SizedBox(width: 12),
+                const SizedBox(width: 12),
                 Expanded(
                   child: AppButton(
                     label: 'Secondary',
                     icon: Icons.bookmark_border,
                     isOutlined: true,
-                    onTap: null,
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Secondary button tapped!'),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],
             ),
-            SizedBox(height: 32),
+            const SizedBox(height: 32),
           ],
         ),
       ),
@@ -247,7 +261,7 @@ class ConceptBannerCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF4F46E5).withOpacity(0.25),
+            color: const Color(0xFF4F46E5).withValues(alpha: 0.25),
             blurRadius: 16,
             offset: const Offset(0, 8),
           ),
@@ -264,7 +278,7 @@ class ConceptBannerCard extends StatelessWidget {
               height: 100,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.12),
+                color: Colors.white.withValues(alpha: 0.12),
               ),
             ),
           ),
@@ -540,7 +554,7 @@ class UserProfileCard extends StatelessWidget {
                 ),
               ),
               // Optional Trailing Slot (if passed)
-              if (trailing != null) trailing!,
+              ?trailing,
             ],
           ),
           const SizedBox(height: 14),
