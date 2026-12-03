@@ -185,6 +185,16 @@ class StatelessShowcasePage extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 28),
+
+            // Section 6: StatefulWidget & Lifecycle Lab (Scoped State)
+            const SectionHeader(
+              title: '5. StatefulWidget & Lifecycle Lab',
+              subtitle:
+                  'Watch createState, initState, didUpdateWidget, setState, Key resets & dispose live',
+            ),
+            const SizedBox(height: 12),
+            const LifecyclePlayground(),
             const SizedBox(height: 32),
           ],
         ),
@@ -641,6 +651,357 @@ class AppButton extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// STATEFUL WIDGET & LIFECYCLE PLAYGROUND
+// ============================================================================
+
+/// Scoped StatefulWidget host: keeps StatelessShowcasePage 100% Stateless
+/// while letting this section manage mount/unmount, prop updates, and Keys.
+class LifecyclePlayground extends StatefulWidget {
+  const LifecyclePlayground({super.key});
+
+  @override
+  State<LifecyclePlayground> createState() => _LifecyclePlaygroundState();
+}
+
+class _LifecyclePlaygroundState extends State<LifecyclePlayground> {
+  bool _isMounted = true;
+  int _propVersion = 1;
+  int _keyId = 1;
+  int _eventSeq = 0;
+
+  // ValueNotifier updates ONLY the log box (via ValueListenableBuilder)
+  // so logging events doesn't rebuild LifecyclePlayground and re-trigger didUpdateWidget.
+  final ValueNotifier<List<String>> _logsNotifier = ValueNotifier<List<String>>([]);
+
+  void _appendLog(String event) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _eventSeq++;
+      final updated = ['$_eventSeq. $event', ..._logsNotifier.value];
+      _logsNotifier.value = updated.take(10).toList();
+    });
+  }
+
+  @override
+  void dispose() {
+    _logsNotifier.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x06000000),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Parent Controls
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Parent Controls',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+              Row(
+                children: [
+                  Text(
+                    _isMounted ? 'Mounted' : 'Unmounted',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: _isMounted
+                          ? const Color(0xFF047857)
+                          : const Color(0xFF64748B),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Switch(
+                    value: _isMounted,
+                    onChanged: (value) => setState(() => _isMounted = value),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: _isMounted
+                    ? () => setState(() => _propVersion++)
+                    : null,
+                icon: const Icon(Icons.sync, size: 16),
+                label: Text('Update Prop (v$_propVersion -> v${_propVersion + 1})'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _isMounted
+                    ? () => setState(() => _keyId++)
+                    : null,
+                icon: const Icon(Icons.key, size: 16),
+                label: const Text('New Key (Reset)'),
+              ),
+              TextButton.icon(
+                onPressed: () {
+                  _eventSeq = 0;
+                  _logsNotifier.value = [];
+                },
+                icon: const Icon(Icons.delete_outline, size: 16),
+                label: const Text('Clear Log'),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          // Child StatefulWidget (or unmounted placeholder)
+          if (_isMounted)
+            LifecycleProbeCard(
+              key: ValueKey(_keyId),
+              propVersion: _propVersion,
+              keyId: _keyId,
+              onLifecycleEvent: _appendLog,
+            )
+          else
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFCBD5E1)),
+              ),
+              child: const Column(
+                children: [
+                  Icon(Icons.power_off_outlined, color: Color(0xFF94A3B8)),
+                  SizedBox(height: 6),
+                  Text(
+                    'Child Unmounted (Element & State disposed)',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Toggle "Mounted" ON to run createState -> initState -> build.',
+                    style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                  ),
+                ],
+              ),
+            ),
+
+          const SizedBox(height: 16),
+
+          // Live Lifecycle Event Terminal
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0F172A),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'LIVE LIFECYCLE LOG (newest first)',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.9,
+                    color: Color(0xFF94A3B8),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ValueListenableBuilder<List<String>>(
+                  valueListenable: _logsNotifier,
+                  builder: (context, logs, _) {
+                    if (logs.isEmpty) {
+                      return const Text(
+                        '// Waiting for lifecycle events...',
+                        style: TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 11,
+                          color: Color(0xFF64748B),
+                        ),
+                      );
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: logs.map((entry) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 3),
+                          child: Text(
+                            entry,
+                            style: const TextStyle(
+                              fontFamily: 'monospace',
+                              fontSize: 11,
+                              color: Color(0xFF34D399), // Emerald-400
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Interactive child StatefulWidget whose State survives parent prop updates
+/// (didUpdateWidget), and resets only when unmounted or given a new Key.
+class LifecycleProbeCard extends StatefulWidget {
+  final int propVersion;
+  final int keyId;
+  final ValueChanged<String> onLifecycleEvent;
+
+  const LifecycleProbeCard({
+    super.key,
+    required this.propVersion,
+    required this.keyId,
+    required this.onLifecycleEvent,
+  });
+
+  @override
+  State<LifecycleProbeCard> createState() => _LifecycleProbeCardState();
+}
+
+class _LifecycleProbeCardState extends State<LifecycleProbeCard> {
+  int _localTaps = 0;
+  late final TextEditingController _noteController;
+
+  @override
+  void initState() {
+    super.initState();
+    _noteController = TextEditingController();
+    widget.onLifecycleEvent('initState() [key=${widget.keyId}] (controller created)');
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    widget.onLifecycleEvent('didChangeDependencies() [key=${widget.keyId}]');
+  }
+
+  @override
+  void didUpdateWidget(covariant LifecycleProbeCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    widget.onLifecycleEvent(
+      'didUpdateWidget(v${oldWidget.propVersion} -> v${widget.propVersion}) [taps=$_localTaps kept!]',
+    );
+  }
+
+  @override
+  void deactivate() {
+    widget.onLifecycleEvent('deactivate() [key=${widget.keyId}]');
+    super.deactivate();
+  }
+
+  @override
+  void dispose() {
+    widget.onLifecycleEvent('dispose() [key=${widget.keyId}] (controller disposed)');
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    widget.onLifecycleEvent(
+      'build() [key=${widget.keyId}, prop=v${widget.propVersion}, taps=$_localTaps]',
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEEF2FF).withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFC7D2FE)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              AppBadge(
+                label: 'ValueKey(#${widget.keyId})',
+                variant: BadgeVariant.primary,
+              ),
+              AppBadge(
+                label: 'Parent Prop: v${widget.propVersion}',
+                variant: BadgeVariant.neutral,
+              ),
+              AppBadge(
+                label: 'Local State Taps: $_localTaps',
+                variant: BadgeVariant.success,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _noteController,
+            decoration: InputDecoration(
+              isDense: true,
+              filled: true,
+              fillColor: Colors.white,
+              hintText: 'Type here — survives Prop Update, resets on New Key',
+              hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () {
+                setState(() {
+                  _localTaps++;
+                });
+              },
+              icon: const Icon(Icons.touch_app_outlined, size: 16),
+              label: Text('Increment Local State (setState: $_localTaps)'),
+            ),
+          ),
+        ],
       ),
     );
   }
